@@ -31,10 +31,8 @@ const Hero = () => {
           {/* Main heading */}
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
             <span className="bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent">
-              Intelligent Defense
+              AI in Phishing Detection and Prevention
             </span>
-            <br />
-            <span className="text-foreground/90">Against Digital Deception</span>
           </h1>
 
           {/* Subtitle */}

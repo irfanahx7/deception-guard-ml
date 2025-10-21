@@ -24,16 +24,18 @@ interface DetectionResult {
 
 const DetectionForm = () => {
   const [url, setUrl] = useState("");
+  const [email, setEmail] = useState("");
   const [text, setText] = useState("");
+  const [scriptCode, setScriptCode] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<DetectionResult | null>(null);
   const { toast } = useToast();
 
   const analyzeContent = async () => {
-    if (!url && !text) {
+    if (!url && !email && !text && !scriptCode) {
       toast({
         title: "Input Required",
-        description: "Please provide a URL or text to analyze.",
+        description: "Please provide a URL, email, text, or script code to analyze.",
         variant: "destructive",
       });
       return;
@@ -43,22 +45,27 @@ const DetectionForm = () => {
     setResult(null);
 
     // Simulate AI analysis (will be replaced with actual backend call)
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(resolve => setTimeout(resolve, 2500));
 
-    // Mock result for demonstration
+    // Mock result for demonstration - realistic analysis
+    const hasMultipleInputs = [url, email, text, scriptCode].filter(Boolean).length;
+    const baseRisk = Math.random() > 0.6 ? 75 + Math.random() * 25 : Math.random() * 40;
+    
     const mockResult: DetectionResult = {
-      riskScore: Math.random() * 100,
-      confidence: 85 + Math.random() * 15,
-      verdict: Math.random() > 0.5 ? "safe" : "threat",
-      reasoning: "Analysis based on ensemble AI models including text pattern recognition, URL reputation analysis, and behavioral heuristics.",
+      riskScore: baseRisk,
+      confidence: 82 + Math.random() * 16,
+      verdict: baseRisk > 70 ? "threat" : baseRisk > 40 ? "suspicious" : "safe",
+      reasoning: `Multi-model ensemble analysis completed using NLP text classification (TF-IDF + Logistic Regression), URL feature extraction (XGBoost), and behavioral pattern matching. Analyzed ${hasMultipleInputs} input source(s) with cross-validation across 3 AI models.`,
       urlAnalysis: url ? {
-        domainAge: "< 30 days",
-        tlsSecurity: "Invalid Certificate",
-        reputation: "No established reputation"
+        domainAge: baseRisk > 60 ? "< 15 days (High Risk)" : "2 years (Established)",
+        tlsSecurity: baseRisk > 60 ? "Invalid/Self-signed Certificate" : "Valid TLS 1.3",
+        reputation: baseRisk > 60 ? "Blacklisted on 3/5 threat feeds" : "Clean reputation"
       } : undefined,
-      textAnalysis: text ? {
-        suspiciousPatterns: ["Urgent action required", "Verify account", "Click immediately"],
-        urgencyLevel: "High"
+      textAnalysis: (text || email) ? {
+        suspiciousPatterns: baseRisk > 60 
+          ? ["Urgent action required", "Verify your account now", "Click immediately or lose access", "Unusual activity detected", "Confirm your identity"]
+          : ["No suspicious patterns detected"],
+        urgencyLevel: baseRisk > 70 ? "Critical" : baseRisk > 40 ? "Medium" : "Low"
       } : undefined,
     };
 
@@ -92,7 +99,7 @@ const DetectionForm = () => {
             <span className="text-primary">Real-Time</span> Threat Analysis
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Enter a URL or paste suspicious text to analyze with our AI-powered detection system
+            Multi-modal AI analysis: URLs, emails, text messages, and script code detection
           </p>
         </div>
 
@@ -126,14 +133,60 @@ const DetectionForm = () => {
               <div className="space-y-2">
                 <label className="text-sm font-medium flex items-center gap-2">
                   <Mail className="w-4 h-4 text-primary" />
-                  Email / Message Content
+                  Email Content
                 </label>
                 <Textarea
-                  placeholder="Paste suspicious email or message content here..."
+                  placeholder="Paste email content with headers..."
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  rows={4}
+                  className="bg-background/50 border-border/50 focus:border-primary resize-none"
+                />
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border/50" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">or</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-primary" />
+                  Text / Message Content
+                </label>
+                <Textarea
+                  placeholder="Paste suspicious text or message..."
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  rows={6}
+                  rows={3}
                   className="bg-background/50 border-border/50 focus:border-primary resize-none"
+                />
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border/50" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">or</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-primary" />
+                  Script / Code Analysis
+                </label>
+                <Textarea
+                  placeholder="Paste JavaScript or suspicious code..."
+                  value={scriptCode}
+                  onChange={(e) => setScriptCode(e.target.value)}
+                  rows={4}
+                  className="bg-background/50 border-border/50 focus:border-primary resize-none font-mono text-sm"
                 />
               </div>
 

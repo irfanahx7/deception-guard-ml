@@ -1,6 +1,7 @@
 import Hero from "@/components/Hero";
 import DetectionForm from "@/components/DetectionForm";
 import Features from "@/components/Features";
+import DetectionHistory from "@/components/DetectionHistory";
 
 const Index = () => {
   return (
@@ -8,6 +9,7 @@ const Index = () => {
       <Hero />
       <Features />
       <DetectionForm />
+      <DetectionHistory />
     </main>
   );
 };
