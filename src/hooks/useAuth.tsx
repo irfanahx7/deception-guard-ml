@@ -3,6 +3,23 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
+import { z } from 'zod';
+
+// Validation schemas
+const signupSchema = z.object({
+  email: z.string().trim().email('Invalid email address').max(255, 'Email too long'),
+  username: z.string().trim().min(3, 'Username must be at least 3 characters').max(50, 'Username too long').regex(/^[a-zA-Z0-9_-]+$/, 'Username can only contain letters, numbers, underscores, and hyphens'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128, 'Password too long')
+});
+
+const loginSchema = z.object({
+  username: z.string().trim().min(1, 'Username is required').max(50, 'Username too long'),
+  password: z.string().min(1, 'Password is required')
+});
+
+const emailSchema = z.object({
+  email: z.string().trim().email('Invalid email address').max(255, 'Email too long')
+});
 
 interface AuthContextType {
   user: User | null;
@@ -46,15 +63,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signUp = async (email: string, password: string, username: string) => {
     try {
+      // Validate inputs
+      const validation = signupSchema.safeParse({ email, password, username });
+      if (!validation.success) {
+        const error = { message: validation.error.errors[0].message };
+        toast({
+          title: "Validation failed",
+          description: error.message,
+          variant: "destructive"
+        });
+        return { error };
+      }
+
       const redirectUrl = `${window.location.origin}/`;
       
       const { error } = await supabase.auth.signUp({
-        email,
-        password,
+        email: validation.data.email,
+        password: validation.data.password,
         options: {
           emailRedirectTo: redirectUrl,
           data: {
-            username
+            username: validation.data.username
           }
         }
       });
@@ -86,15 +115,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = async (username: string, password: string) => {
     try {
+      // Validate inputs
+      const validation = loginSchema.safeParse({ username, password });
+      if (!validation.success) {
+        const error = { message: validation.error.errors[0].message };
+        toast({
+          title: "Login failed",
+          description: error.message,
+          variant: "destructive"
+        });
+        return { error };
+      }
+
       // First, get email from username
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('email')
-        .eq('username', username)
+        .eq('username', validation.data.username)
         .single();
 
       if (profileError || !profile) {
-        const error = { message: "Username not found" };
+        // Use generic error to prevent username enumeration
+        const error = { message: "Invalid username or password" };
         toast({
           title: "Login failed",
           description: error.message,
@@ -105,13 +147,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       const { error } = await supabase.auth.signInWithPassword({
         email: profile.email,
-        password
+        password: validation.data.password
       });
 
       if (error) {
+        // Use generic error message
         toast({
           title: "Login failed",
-          description: error.message,
+          description: "Invalid username or password",
           variant: "destructive"
         });
       } else {
@@ -135,8 +178,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signInWithEmail = async (email: string, password: string) => {
     try {
+      // Validate inputs
+      const validation = emailSchema.safeParse({ email });
+      if (!validation.success) {
+        const error = { message: validation.error.errors[0].message };
+        toast({
+          title: "Login failed",
+          description: error.message,
+          variant: "destructive"
+        });
+        return { error };
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: validation.data.email,
         password
       });
 
@@ -186,7 +241,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const resetPassword = async (email: string) => {
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      // Validate email
+      const validation = emailSchema.safeParse({ email });
+      if (!validation.success) {
+        const error = { message: validation.error.errors[0].message };
+        toast({
+          title: "Validation failed",
+          description: error.message,
+          variant: "destructive"
+        });
+        return { error };
+      }
+
+      const { error } = await supabase.auth.resetPasswordForEmail(validation.data.email, {
         redirectTo: `${window.location.origin}/auth?reset=true`
       });
 
@@ -218,13 +285,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const guestEmail = `guest_${Date.now()}@example.com`;
       const guestPassword = `guest_${Math.random().toString(36).substring(7)}`;
+      const timestamp = Date.now();
       
       const { error } = await supabase.auth.signUp({
         email: guestEmail,
         password: guestPassword,
         options: {
           data: {
-            username: `guest_${Date.now()}`
+            username: `guest_${timestamp}`,
+            is_guest: true,
+            created_at: new Date().toISOString()
           }
         }
       });
