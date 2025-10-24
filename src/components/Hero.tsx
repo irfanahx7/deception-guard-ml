@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { Shield, Zap, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/hero-cyber.jpg";
+import HowItWorksModal from "./HowItWorksModal";
 
 const Hero = () => {
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  
   const scrollToDetector = () => {
     document.getElementById('detector')?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -56,6 +60,7 @@ const Hero = () => {
             <Button 
               size="lg" 
               variant="outline"
+              onClick={() => setShowHowItWorks(true)}
               className="border-2 border-primary/30 hover:border-primary hover:bg-primary/10 px-8 py-6 text-lg rounded-xl transition-all duration-300"
             >
               <Eye className="w-5 h-5 mr-2" />
@@ -83,6 +88,8 @@ const Hero = () => {
 
       {/* Animated gradient overlay */}
       <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent z-20" />
+      
+      <HowItWorksModal open={showHowItWorks} onOpenChange={setShowHowItWorks} />
     </section>
   );
 };

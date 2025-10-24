@@ -14,6 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      detections: {
+        Row: {
+          analysis_data: Json | null
+          confidence: number
+          created_at: string
+          id: string
+          input_preview: string
+          reasoning: string | null
+          risk_score: number
+          type: string
+          user_id: string
+          verdict: string
+        }
+        Insert: {
+          analysis_data?: Json | null
+          confidence: number
+          created_at?: string
+          id?: string
+          input_preview: string
+          reasoning?: string | null
+          risk_score: number
+          type: string
+          user_id: string
+          verdict: string
+        }
+        Update: {
+          analysis_data?: Json | null
+          confidence?: number
+          created_at?: string
+          id?: string
+          input_preview?: string
+          reasoning?: string | null
+          risk_score?: number
+          type?: string
+          user_id?: string
+          verdict?: string
+        }
+        Relationships: []
+      }
+      feedback: {
+        Row: {
+          category: string
+          created_at: string
+          email: string | null
+          id: string
+          message: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          message: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          message?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string

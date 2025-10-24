@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AlertTriangle, CheckCircle, AlertCircle, Clock, Database, TrendingUp } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface HistoryItem {
   id: string;
@@ -22,40 +24,8 @@ interface Alert {
 }
 
 const DetectionHistory = () => {
-  const [history, setHistory] = useState<HistoryItem[]>([
-    {
-      id: "1",
-      timestamp: new Date(Date.now() - 120000),
-      type: "url",
-      verdict: "threat",
-      riskScore: 94.5,
-      preview: "hxxp://secure-bank-verify[.]tk/login"
-    },
-    {
-      id: "2",
-      timestamp: new Date(Date.now() - 300000),
-      type: "email",
-      verdict: "suspicious",
-      riskScore: 67.2,
-      preview: "Urgent: Verify your account within 24 hours..."
-    },
-    {
-      id: "3",
-      timestamp: new Date(Date.now() - 600000),
-      type: "script",
-      verdict: "threat",
-      riskScore: 89.1,
-      preview: "eval(atob('malicious_encoded_payload'))..."
-    },
-    {
-      id: "4",
-      timestamp: new Date(Date.now() - 900000),
-      type: "text",
-      verdict: "safe",
-      riskScore: 12.3,
-      preview: "Hi, here's the document you requested..."
-    },
-  ]);
+  const { user } = useAuth();
+  const [history, setHistory] = useState<HistoryItem[]>([]);
 
   const [alerts, setAlerts] = useState<Alert[]>([
     {
@@ -82,11 +52,93 @@ const DetectionHistory = () => {
   ]);
 
   const [stats, setStats] = useState({
-    totalScans: 1247,
-    threatsBlocked: 89,
+    totalScans: 0,
+    threatsBlocked: 0,
     avgResponseTime: "1.2s",
     modelAccuracy: 96.8
   });
+
+  useEffect(() => {
+    if (user) {
+      loadHistory();
+      loadStats();
+      
+      // Subscribe to realtime changes
+      const channel = supabase
+        .channel('detections-changes')
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'detections',
+            filter: `user_id=eq.${user.id}`
+          },
+          () => {
+            loadHistory();
+            loadStats();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
+    }
+  }, [user]);
+
+  const loadHistory = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from("detections")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+
+      if (data) {
+        setHistory(data.map(d => ({
+          id: d.id,
+          timestamp: new Date(d.created_at),
+          type: d.type as "url" | "email" | "text" | "script",
+          verdict: d.verdict as "safe" | "suspicious" | "threat",
+          riskScore: Number(d.risk_score),
+          preview: d.input_preview
+        })));
+      }
+    } catch (error) {
+      console.error("Error loading history:", error);
+    }
+  };
+
+  const loadStats = async () => {
+    if (!user) return;
+
+    try {
+      const { count: totalScans } = await supabase
+        .from("detections")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      const { count: threatsBlocked } = await supabase
+        .from("detections")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("verdict", "threat");
+
+      setStats(prev => ({
+        ...prev,
+        totalScans: totalScans || 0,
+        threatsBlocked: threatsBlocked || 0
+      }));
+    } catch (error) {
+      console.error("Error loading stats:", error);
+    }
+  };
 
   const getVerdictIcon = (verdict: string) => {
     switch (verdict) {

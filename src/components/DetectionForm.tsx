@@ -7,6 +7,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Shield, Link as LinkIcon, Mail, AlertCircle, Loader2, FileCode, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 type AnalysisType = "url" | "email" | "text" | "script";
 
@@ -34,6 +36,7 @@ const DetectionForm = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<DetectionResult | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const analyzeContent = async () => {
     if (!inputValue.trim()) {
@@ -128,6 +131,28 @@ const DetectionForm = () => {
 
     setResult(mockResult);
     setIsAnalyzing(false);
+
+    // Save detection to database
+    if (user) {
+      try {
+        await supabase.from("detections").insert({
+          user_id: user.id,
+          type: analysisType,
+          verdict,
+          risk_score: baseRisk,
+          confidence: mockResult.confidence,
+          input_preview: inputValue.substring(0, 200),
+          reasoning: mockResult.reasoning,
+          analysis_data: {
+            urlAnalysis: mockResult.urlAnalysis,
+            textAnalysis: mockResult.textAnalysis,
+            securityProcedures: mockResult.securityProcedures
+          }
+        });
+      } catch (error) {
+        console.error("Error saving detection:", error);
+      }
+    }
   };
 
   const getVerdictColor = (verdict: string) => {
