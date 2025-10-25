@@ -1,22 +1,24 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
+import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Shield } from "lucide-react";
 import Hero from "@/components/Hero";
-import DetectionForm from "@/components/DetectionForm";
 import Features from "@/components/Features";
+import DetectionForm from "@/components/DetectionForm";
 import DetectionHistory from "@/components/DetectionHistory";
-import ChatAssistant from "@/components/ChatAssistant";
 import DashboardStatus from "@/components/DashboardStatus";
-import FeedbackModal from "@/components/FeedbackModal";
-import TroubleshootModal from "@/components/TroubleshootModal";
-import { MessageCircle, HelpCircle, User } from "lucide-react";
+import ChatAssistant from "@/components/ChatAssistant";
+import UserMenu from "@/components/UserMenu";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [showTroubleshoot, setShowTroubleshoot] = useState(false);
+
+  const handleOpenChat = () => {
+    const chatButton = document.querySelector('[data-chat-trigger]') as HTMLButtonElement;
+    chatButton?.click();
+  };
 
   useEffect(() => {
     if (!loading && !user) {
@@ -38,33 +40,36 @@ const Index = () => {
 
   return (
     <main className="min-h-screen">
-      <div className="absolute top-4 right-4 z-50 flex gap-2">
-        <Button onClick={() => navigate('/profile')} variant="outline" size="sm">
-          <User className="w-4 h-4 mr-2" />
-          Profile
-        </Button>
-        <Button onClick={() => setShowFeedback(true)} variant="outline" size="sm">
-          <MessageCircle className="w-4 h-4 mr-2" />
-          Feedback
-        </Button>
-        <Button onClick={() => setShowTroubleshoot(true)} variant="outline" size="sm">
-          <HelpCircle className="w-4 h-4 mr-2" />
-          Troubleshoot
-        </Button>
-        <Button onClick={signOut} variant="outline" size="sm">
-          Sign Out
-        </Button>
+      <header className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur-md border-b border-border z-50 shadow-sm">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Shield className="h-8 w-8 text-primary" />
+              <div className="absolute -top-1 -right-1 h-3 w-3 bg-primary rounded-full animate-pulse" />
+            </div>
+            <div>
+              <span className="text-2xl font-bold bg-gradient-to-r from-primary via-primary/80 to-primary/60 bg-clip-text text-transparent">
+                PhishGuard AI
+              </span>
+              <p className="text-xs text-muted-foreground">Advanced Threat Detection</p>
+            </div>
+          </div>
+          
+          {user && <UserMenu onOpenChat={handleOpenChat} />}
+        </div>
+      </header>
+
+      <div className="pt-20">
+        <Hero />
+        <Features />
+        <div className="container mx-auto max-w-7xl px-4">
+          <DashboardStatus />
+        </div>
+        <DetectionForm />
+        <DetectionHistory />
       </div>
-      <Hero />
-      <Features />
-      <div className="container mx-auto max-w-7xl px-4">
-        <DashboardStatus />
-      </div>
-      <DetectionForm />
-      <DetectionHistory />
+
       <ChatAssistant />
-      <FeedbackModal open={showFeedback} onOpenChange={setShowFeedback} />
-      <TroubleshootModal open={showTroubleshoot} onOpenChange={setShowTroubleshoot} />
     </main>
   );
 };

@@ -14,7 +14,7 @@ type Message = {
 const ChatAssistant = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Hi! I'm your AI security assistant. Ask me anything about phishing detection, cybersecurity, or how to use this platform." }
+    { role: "assistant", content: "Hi! I'm Alpha, your AI security assistant. Ask me anything about phishing detection, cybersecurity, or how to use this platform." }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -110,10 +110,12 @@ const ChatAssistant = () => {
       {/* Floating Chat Button */}
       {!isOpen && (
         <Button
+          data-chat-trigger
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-primary hover:bg-primary/90 z-50"
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-primary hover:bg-primary/90 z-50 group"
         >
-          <MessageCircle className="h-6 w-6" />
+          <MessageCircle className="h-6 w-6 group-hover:scale-110 transition-transform" />
+          <span className="absolute -top-1 -right-1 h-3 w-3 bg-green-500 rounded-full animate-pulse" />
         </Button>
       )}
 
@@ -124,7 +126,7 @@ const ChatAssistant = () => {
           <div className="flex items-center justify-between p-4 border-b border-border">
             <div className="flex items-center gap-2">
               <MessageCircle className="h-5 w-5 text-primary" />
-              <h3 className="font-semibold">AI Assistant</h3>
+              <h3 className="font-semibold">Alpha Assistant</h3>
             </div>
             <Button
               variant="ghost"

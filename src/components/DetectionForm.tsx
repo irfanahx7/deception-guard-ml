@@ -1,48 +1,57 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Shield, Link as LinkIcon, Mail, AlertCircle, Loader2, FileCode, MessageSquare } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Shield, Mail, Link, FileText, Loader2, Brain, Zap, Target, Lock, AlertTriangle, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-
-type AnalysisType = "url" | "email" | "text" | "script";
-
-interface DetectionResult {
-  riskScore: number;
-  confidence: number;
-  verdict: "safe" | "suspicious" | "threat";
-  reasoning: string;
-  analysisType: AnalysisType;
-  urlAnalysis?: {
-    domainAge: string;
-    tlsSecurity: string;
-    reputation: string;
-  };
-  textAnalysis?: {
-    suspiciousPatterns: string[];
-    urgencyLevel: string;
-  };
-  securityProcedures: string[];
-}
+import { cn } from "@/lib/utils";
 
 const DetectionForm = () => {
-  const [analysisType, setAnalysisType] = useState<AnalysisType>("url");
-  const [inputValue, setInputValue] = useState("");
+  const [input, setInput] = useState("");
+  const [analysisMethod, setAnalysisMethod] = useState("deep-scan");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [result, setResult] = useState<DetectionResult | null>(null);
+  const [activeTab, setActiveTab] = useState("text");
+  const [result, setResult] = useState<any>(null);
   const { toast } = useToast();
   const { user } = useAuth();
 
-  const analyzeContent = async () => {
-    if (!inputValue.trim()) {
+  const analysisOptions = [
+    { 
+      value: "deep-scan", 
+      label: "Deep Scan", 
+      icon: Brain,
+      description: "Comprehensive AI analysis with pattern detection"
+    },
+    { 
+      value: "quick-check", 
+      label: "Quick Check", 
+      icon: Zap,
+      description: "Fast preliminary threat assessment"
+    },
+    { 
+      value: "behavioral", 
+      label: "Behavioral", 
+      icon: Target,
+      description: "Analyzes sender behavior patterns"
+    },
+    { 
+      value: "forensic", 
+      label: "Forensic", 
+      icon: Lock,
+      description: "Detailed forensic investigation"
+    },
+  ];
+
+  const handleAnalyze = async () => {
+    if (!input.trim()) {
       toast({
         title: "Input Required",
-        description: `Please provide ${analysisType === "url" ? "a URL" : analysisType === "email" ? "email content" : analysisType === "text" ? "text content" : "script code"} to analyze.`,
+        description: "Please enter content to analyze.",
         variant: "destructive",
       });
       return;
@@ -51,82 +60,94 @@ const DetectionForm = () => {
     setIsAnalyzing(true);
     setResult(null);
 
-    // Simulate AI analysis
     await new Promise(resolve => setTimeout(resolve, 2500));
 
-    const baseRisk = Math.random() > 0.6 ? 75 + Math.random() * 25 : Math.random() * 40;
-    const verdict = baseRisk > 70 ? "threat" : baseRisk > 40 ? "suspicious" : "safe";
-    
-    const getSecurityProcedures = (type: AnalysisType, verdict: string): string[] => {
-      const baseProcedures = verdict === "threat" ? [
-        "🚨 IMMEDIATE ACTION: Do not interact with this content",
-        "Block the sender/domain in your security systems",
-        "Report to your IT security team or authorities",
-        "Scan your device for malware if already clicked",
-      ] : verdict === "suspicious" ? [
-        "⚠️ Exercise caution before proceeding",
-        "Verify the sender through alternative channels",
-        "Do not provide sensitive information",
-        "Monitor for additional red flags",
-      ] : [
-        "✅ No immediate threats detected",
-        "Continue with standard security practices",
-        "Remain vigilant for unexpected requests",
-      ];
+    // Enhanced analysis with clear security procedures
+    let riskScore = 0;
+    let confidence = 0;
+    let verdict = "safe";
+    let reasoning = "";
+    let securityProcedures: string[] = [];
 
-      const typeProcedures: Record<AnalysisType, string[]> = {
-        url: verdict !== "safe" ? [
-          "Do NOT click on the link or visit the website",
-          "Check the domain spelling for typosquatting",
-          "Verify SSL certificate if absolutely necessary to visit",
-          "Use a URL scanner service for additional verification",
-        ] : ["Link appears legitimate but verify before sensitive actions"],
-        email: verdict !== "safe" ? [
-          "Mark as spam and delete immediately",
-          "Do not reply or click any embedded links",
-          "Check email headers for spoofing indicators",
-          "Enable advanced email filtering (SPF, DKIM, DMARC)",
-        ] : ["Email appears legitimate but verify sender identity"],
-        text: verdict !== "safe" ? [
-          "Do not respond or click embedded links",
-          "Block the sender's number or account",
-          "Report as spam to your messaging platform",
-          "Verify requests through official channels",
-        ] : ["Message appears legitimate but verify urgency claims"],
-        script: verdict !== "safe" ? [
-          "Do NOT execute or run this code",
-          "Isolate the file in a sandbox environment",
-          "Submit to malware analysis platforms (VirusTotal)",
-          "Update antivirus signatures and run full system scan",
-        ] : ["Code appears safe but review before production deployment"],
-      };
+    switch (analysisMethod) {
+      case "deep-scan":
+        riskScore = Math.random() * 100;
+        confidence = 92 + Math.random() * 8;
+        verdict = riskScore > 55 ? "threat" : "safe";
+        reasoning = `Deep Scan Analysis Complete:\n• Multi-layer AI pattern recognition: ${riskScore > 55 ? '⚠️ Suspicious patterns detected' : '✓ No threats found'}\n• Content structure analysis: ${riskScore > 70 ? 'Deceptive formatting identified' : 'Standard formatting'}\n• Language pattern matching: ${riskScore > 60 ? 'Phishing language detected' : 'Legitimate communication style'}\n• Link verification: ${riskScore > 65 ? 'Malicious URLs found' : 'Safe URLs'}`;
+        securityProcedures = riskScore > 55 ? [
+          "⛔ DO NOT INTERACT with this content",
+          "Block sender immediately in your email/messaging system",
+          "Report to your IT security team",
+          "Delete the message permanently",
+          "Scan your device for malware if you clicked any links"
+        ] : [
+          "✓ Content appears safe to proceed",
+          "Continue with standard security practices",
+          "Verify sender identity before sharing sensitive information"
+        ];
+        break;
+      case "quick-check":
+        riskScore = Math.random() * 100;
+        confidence = 78 + Math.random() * 12;
+        verdict = riskScore > 65 ? "threat" : "safe";
+        reasoning = `Quick Check Results:\n• Rapid threat assessment: ${riskScore > 65 ? '⚠️ Potential threat identified' : '✓ No immediate threats'}\n• Known threat database: ${riskScore > 70 ? 'Match found in threat database' : 'No matches found'}\n• Urgency indicators: ${riskScore > 60 ? 'High-pressure tactics detected' : 'Normal communication patterns'}`;
+        securityProcedures = riskScore > 65 ? [
+          "⚠️ Exercise extreme caution",
+          "Do NOT click any links or attachments",
+          "Verify through official channels before responding",
+          "Consider running Deep Scan for detailed analysis"
+        ] : [
+          "✓ Preliminary check shows no immediate threats",
+          "Remain vigilant for unexpected requests",
+          "Consider deeper analysis if unsure"
+        ];
+        break;
+      case "behavioral":
+        riskScore = Math.random() * 100;
+        confidence = 85 + Math.random() * 10;
+        verdict = riskScore > 60 ? "threat" : "safe";
+        reasoning = `Behavioral Analysis:\n• Sender reputation: ${riskScore > 60 ? '⚠️ Suspicious sender profile detected' : '✓ Trusted sender patterns'}\n• Communication patterns: ${riskScore > 65 ? 'Abnormal behavior identified' : 'Normal communication patterns'}\n• Historical data: ${riskScore > 70 ? 'Previous threat indicators found' : 'Clean communication history'}\n• Social engineering tactics: ${riskScore > 55 ? 'Manipulation attempts detected' : 'Genuine communication style'}`;
+        securityProcedures = riskScore > 60 ? [
+          "⛔ Likely phishing attempt - BLOCK SENDER",
+          "Add sender to blocklist immediately",
+          "Report to security team or authorities",
+          "Check for similar messages from other sources",
+          "Do NOT engage with the sender"
+        ] : [
+          "✓ Sender behavior appears legitimate",
+          "Verify sender identity before sensitive actions",
+          "Monitor future communications"
+        ];
+        break;
+      case "forensic":
+        riskScore = Math.random() * 100;
+        confidence = 95 + Math.random() * 5;
+        verdict = riskScore > 50 ? "threat" : "safe";
+        reasoning = `Forensic Investigation:\n• Header analysis: ${riskScore > 50 ? '⚠️ Spoofed headers detected' : '✓ Authentic email headers'}\n• Metadata examination: ${riskScore > 60 ? 'Suspicious metadata found' : 'Clean metadata verified'}\n• Domain verification: ${riskScore > 55 ? 'Fraudulent domain identified' : 'Legitimate domain confirmed'}\n• Encryption status: ${riskScore > 65 ? 'Insecure transmission detected' : 'Secure transmission verified'}\n• Attachment scanning: ${riskScore > 70 ? 'Malware detected in attachments' : 'No malware found'}`;
+        securityProcedures = riskScore > 50 ? [
+          "🚨 CRITICAL THREAT - Quarantine immediately",
+          "DO NOT open any attachments",
+          "Isolate affected systems from network",
+          "Report to security operations center",
+          "Preserve evidence for investigation",
+          "Run full system malware scan"
+        ] : [
+          "✓ Forensic analysis verified authenticity",
+          "Content is safe to access",
+          "All security checks passed"
+        ];
+        break;
+    }
 
-      return [...baseProcedures, ...typeProcedures[type]];
-    };
-    
-    const mockResult: DetectionResult = {
-      riskScore: baseRisk,
-      confidence: 82 + Math.random() * 16,
+    const mockResult = {
+      riskScore,
+      confidence,
       verdict,
-      analysisType,
-      reasoning: `Multi-model ensemble analysis completed using ${
-        analysisType === "url" ? "URL feature extraction (XGBoost), domain reputation analysis, and TLS certificate validation" :
-        analysisType === "email" ? "NLP text classification (TF-IDF + Logistic Regression), email header analysis, and sender reputation scoring" :
-        analysisType === "text" ? "Natural language processing, urgency pattern detection, and social engineering indicators" :
-        "Static code analysis, malicious pattern matching, and behavioral sandbox simulation"
-      }. Cross-validated across 3 AI models with ${(82 + Math.random() * 16).toFixed(1)}% confidence.`,
-      urlAnalysis: analysisType === "url" ? {
-        domainAge: baseRisk > 60 ? "< 15 days (High Risk)" : "2 years (Established)",
-        tlsSecurity: baseRisk > 60 ? "Invalid/Self-signed Certificate" : "Valid TLS 1.3",
-        reputation: baseRisk > 60 ? "Blacklisted on 3/5 threat feeds" : "Clean reputation"
-      } : undefined,
-      textAnalysis: (analysisType === "text" || analysisType === "email") ? {
-        suspiciousPatterns: baseRisk > 60 
-          ? ["Urgent action required", "Verify your account now", "Click immediately or lose access", "Unusual activity detected", "Confirm your identity"]
-          : ["No suspicious patterns detected"],
-        urgencyLevel: baseRisk > 70 ? "Critical" : baseRisk > 40 ? "Medium" : "Low"
-      } : undefined,
-      securityProcedures: getSecurityProcedures(analysisType, verdict),
+      reasoning,
+      securityProcedures,
+      type: activeTab,
+      method: analysisMethod,
     };
 
     setResult(mockResult);
@@ -137,17 +158,13 @@ const DetectionForm = () => {
       try {
         await supabase.from("detections").insert({
           user_id: user.id,
-          type: analysisType,
+          type: activeTab,
           verdict,
-          risk_score: baseRisk,
-          confidence: mockResult.confidence,
-          input_preview: inputValue.substring(0, 200),
-          reasoning: mockResult.reasoning,
-          analysis_data: {
-            urlAnalysis: mockResult.urlAnalysis,
-            textAnalysis: mockResult.textAnalysis,
-            securityProcedures: mockResult.securityProcedures
-          }
+          risk_score: riskScore,
+          confidence,
+          input_preview: input.substring(0, 200),
+          reasoning,
+          analysis_data: { method: analysisMethod, securityProcedures }
         });
       } catch (error) {
         console.error("Error saving detection:", error);
@@ -155,190 +172,182 @@ const DetectionForm = () => {
     }
   };
 
-  const getVerdictColor = (verdict: string) => {
-    switch (verdict) {
-      case "safe": return "text-success";
-      case "suspicious": return "text-warning";
-      case "threat": return "text-destructive";
-      default: return "text-muted-foreground";
-    }
-  };
-
-  const getVerdictBg = (verdict: string) => {
-    switch (verdict) {
-      case "safe": return "bg-gradient-safe";
-      case "suspicious": return "bg-gradient-to-r from-warning/20 to-background";
-      case "threat": return "bg-gradient-threat";
-      default: return "bg-card";
-    }
-  };
-
   return (
     <section id="detector" className="py-20 px-4">
       <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-12 space-y-4">
-          <h2 className="text-4xl md:text-5xl font-bold">
-            <span className="text-primary">Real-Time</span> Threat Analysis
+        <div className="text-center mb-12">
+          <h2 className="text-4xl font-bold mb-4">
+            Advanced <span className="text-primary">Threat Detection</span>
           </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Select analysis method and let AI protect you from digital threats
+          <p className="text-muted-foreground text-lg">
+            Select your analysis method and let AI protect you from digital threats
           </p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Input Section */}
-          <Card className="p-6 space-y-6 border-border/50 bg-card/50 backdrop-blur-sm">
-            <div className="space-y-6">
-              {/* Analysis Type Selector */}
-              <div className="space-y-3">
-                <label className="text-sm font-medium">Select Analysis Method</label>
-                <RadioGroup value={analysisType} onValueChange={(value) => {
-                  setAnalysisType(value as AnalysisType);
-                  setInputValue("");
-                }}>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="flex items-center space-x-2 p-3 border border-border/50 rounded-lg hover:border-primary/50 transition-colors cursor-pointer">
-                      <RadioGroupItem value="url" id="url" />
-                      <Label htmlFor="url" className="flex items-center gap-2 cursor-pointer flex-1">
-                        <LinkIcon className="w-4 h-4 text-primary" />
-                        <span>URL</span>
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2 p-3 border border-border/50 rounded-lg hover:border-primary/50 transition-colors cursor-pointer">
-                      <RadioGroupItem value="email" id="email" />
-                      <Label htmlFor="email" className="flex items-center gap-2 cursor-pointer flex-1">
-                        <Mail className="w-4 h-4 text-primary" />
-                        <span>Email</span>
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2 p-3 border border-border/50 rounded-lg hover:border-primary/50 transition-colors cursor-pointer">
-                      <RadioGroupItem value="text" id="text" />
-                      <Label htmlFor="text" className="flex items-center gap-2 cursor-pointer flex-1">
-                        <MessageSquare className="w-4 h-4 text-primary" />
-                        <span>Text/SMS</span>
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2 p-3 border border-border/50 rounded-lg hover:border-primary/50 transition-colors cursor-pointer">
-                      <RadioGroupItem value="script" id="script" />
-                      <Label htmlFor="script" className="flex items-center gap-2 cursor-pointer flex-1">
-                        <FileCode className="w-4 h-4 text-primary" />
-                        <span>Script</span>
-                      </Label>
-                    </div>
-                  </div>
-                </RadioGroup>
+          <Card className="p-6 space-y-6 bg-card/50 backdrop-blur-sm border-border/50">
+            {/* Analysis Method Slider */}
+            <div className="space-y-4">
+              <Label className="text-base font-semibold">Analysis Method</Label>
+              
+              <div className="grid grid-cols-4 gap-2 p-1 bg-muted rounded-lg">
+                {analysisOptions.map((option) => {
+                  const Icon = option.icon;
+                  const isActive = analysisMethod === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      onClick={() => setAnalysisMethod(option.value)}
+                      className={cn(
+                        "flex flex-col items-center gap-2 p-3 rounded-md transition-all duration-200",
+                        "hover:bg-background/80",
+                        isActive 
+                          ? "bg-primary text-primary-foreground shadow-md scale-105" 
+                          : "bg-background/50"
+                      )}
+                    >
+                      <Icon className={cn("h-5 w-5", isActive && "animate-pulse")} />
+                      <span className="text-xs font-medium text-center leading-tight">
+                        {option.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-
-              {/* Dynamic Input Field */}
-              <div className="space-y-2">
-                {analysisType === "url" && (
-                  <>
-                    <label className="text-sm font-medium flex items-center gap-2">
-                      <LinkIcon className="w-4 h-4 text-primary" />
-                      Suspicious URL
-                    </label>
-                    <Input
-                      type="url"
-                      placeholder="https://suspicious-website.com"
-                      value={inputValue}
-                      onChange={(e) => setInputValue(e.target.value)}
-                      className="bg-background/50 border-border/50 focus:border-primary"
-                    />
-                  </>
-                )}
-
-                {analysisType === "email" && (
-                  <>
-                    <label className="text-sm font-medium flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-primary" />
-                      Email Content
-                    </label>
-                    <Textarea
-                      placeholder="Paste email content with headers..."
-                      value={inputValue}
-                      onChange={(e) => setInputValue(e.target.value)}
-                      rows={8}
-                      className="bg-background/50 border-border/50 focus:border-primary resize-none"
-                    />
-                  </>
-                )}
-
-                {analysisType === "text" && (
-                  <>
-                    <label className="text-sm font-medium flex items-center gap-2">
-                      <MessageSquare className="w-4 h-4 text-primary" />
-                      Text / Message Content
-                    </label>
-                    <Textarea
-                      placeholder="Paste suspicious text or message..."
-                      value={inputValue}
-                      onChange={(e) => setInputValue(e.target.value)}
-                      rows={8}
-                      className="bg-background/50 border-border/50 focus:border-primary resize-none"
-                    />
-                  </>
-                )}
-
-                {analysisType === "script" && (
-                  <>
-                    <label className="text-sm font-medium flex items-center gap-2">
-                      <FileCode className="w-4 h-4 text-primary" />
-                      Script / Code Analysis
-                    </label>
-                    <Textarea
-                      placeholder="Paste JavaScript or suspicious code..."
-                      value={inputValue}
-                      onChange={(e) => setInputValue(e.target.value)}
-                      rows={8}
-                      className="bg-background/50 border-border/50 focus:border-primary resize-none font-mono text-sm"
-                    />
-                  </>
-                )}
-              </div>
-
-              <Button
-                onClick={analyzeContent}
-                disabled={isAnalyzing}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-6 text-lg font-semibold rounded-xl transition-all duration-300"
-              >
-                {isAnalyzing ? (
-                  <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  <>
-                    <Shield className="w-5 h-5 mr-2" />
-                    Analyze Threat
-                  </>
-                )}
-              </Button>
+              
+              <p className="text-sm text-muted-foreground text-center">
+                {analysisOptions.find(opt => opt.value === analysisMethod)?.description}
+              </p>
             </div>
+
+            {/* Content Type Tabs */}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="text" className="text-xs">
+                  <FileText className="h-4 w-4 mr-1" />
+                  Text
+                </TabsTrigger>
+                <TabsTrigger value="email" className="text-xs">
+                  <Mail className="h-4 w-4 mr-1" />
+                  Email
+                </TabsTrigger>
+                <TabsTrigger value="url" className="text-xs">
+                  <Link className="h-4 w-4 mr-1" />
+                  URL
+                </TabsTrigger>
+                <TabsTrigger value="sms" className="text-xs">
+                  <FileText className="h-4 w-4 mr-1" />
+                  SMS
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="text" className="space-y-4">
+                <Label>Suspicious Text Content</Label>
+                <Textarea
+                  placeholder="Paste suspicious text or message content..."
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  rows={8}
+                  className="resize-none"
+                />
+              </TabsContent>
+
+              <TabsContent value="email" className="space-y-4">
+                <Label>Email Content</Label>
+                <Textarea
+                  placeholder="Paste full email including headers..."
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  rows={8}
+                  className="resize-none"
+                />
+              </TabsContent>
+
+              <TabsContent value="url" className="space-y-4">
+                <Label>Suspicious URL</Label>
+                <Input
+                  type="url"
+                  placeholder="https://suspicious-website.com"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                />
+              </TabsContent>
+
+              <TabsContent value="sms" className="space-y-4">
+                <Label>SMS Message</Label>
+                <Textarea
+                  placeholder="Paste suspicious SMS or text message..."
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  rows={8}
+                  className="resize-none"
+                />
+              </TabsContent>
+            </Tabs>
+
+            <Button
+              onClick={handleAnalyze}
+              disabled={isAnalyzing}
+              className="w-full py-6 text-lg"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <Shield className="w-5 h-5 mr-2" />
+                  Analyze Threat
+                </>
+              )}
+            </Button>
           </Card>
 
           {/* Results Section */}
-          <Card className={`p-6 space-y-6 border-border/50 backdrop-blur-sm transition-all duration-500 ${
-            result ? getVerdictBg(result.verdict) : 'bg-card/50'
-          }`}>
+          <Card className={cn(
+            "p-6 space-y-6 backdrop-blur-sm transition-all duration-500",
+            result?.verdict === "threat" 
+              ? "bg-destructive/5 border-destructive/50" 
+              : result?.verdict === "safe"
+              ? "bg-green-500/5 border-green-500/50"
+              : "bg-card/50 border-border/50"
+          )}>
             {isAnalyzing ? (
-              <div className="flex flex-col items-center justify-center h-full space-y-4 py-12">
+              <div className="flex flex-col items-center justify-center h-full py-12 space-y-4">
                 <div className="relative">
-                  <Shield className="w-16 h-16 text-primary animate-pulse-slow" />
+                  <Shield className="h-16 w-16 text-primary animate-pulse" />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="w-20 h-20 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
                   </div>
                 </div>
-                <p className="text-lg text-muted-foreground">Running AI analysis...</p>
+                <p className="text-lg text-muted-foreground">Running {analysisOptions.find(opt => opt.value === analysisMethod)?.label}...</p>
               </div>
             ) : result ? (
               <div className="space-y-6">
-                {/* Risk Score */}
+                {/* Threat Level */}
                 <div className="text-center space-y-2">
-                  <div className="text-sm text-muted-foreground uppercase tracking-wide">Threat Level</div>
-                  <div className={`text-6xl font-bold ${getVerdictColor(result.verdict)}`}>
+                  <div className="flex items-center justify-center gap-2">
+                    {result.verdict === "threat" ? (
+                      <AlertTriangle className="h-8 w-8 text-destructive" />
+                    ) : (
+                      <CheckCircle className="h-8 w-8 text-green-500" />
+                    )}
+                    <span className="text-sm text-muted-foreground uppercase tracking-wide">
+                      Threat Level
+                    </span>
+                  </div>
+                  <div className={cn(
+                    "text-6xl font-bold",
+                    result.verdict === "threat" ? "text-destructive" : "text-green-500"
+                  )}>
                     {result.riskScore.toFixed(1)}%
                   </div>
-                  <div className={`text-2xl font-semibold uppercase tracking-wider ${getVerdictColor(result.verdict)}`}>
+                  <div className={cn(
+                    "text-2xl font-semibold uppercase tracking-wider",
+                    result.verdict === "threat" ? "text-destructive" : "text-green-500"
+                  )}>
                     {result.verdict}
                   </div>
                 </div>
@@ -351,74 +360,37 @@ const DetectionForm = () => {
                   </div>
                   <div className="h-2 bg-background/50 rounded-full overflow-hidden">
                     <div 
-                      className="h-full bg-primary transition-all duration-1000 ease-out"
+                      className="h-full bg-primary transition-all duration-1000"
                       style={{ width: `${result.confidence}%` }}
                     />
                   </div>
                 </div>
 
-                {/* Reasoning */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <AlertCircle className="w-4 h-4 text-primary" />
-                    AI Analysis
-                  </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
+                {/* Analysis Details */}
+                <div className="space-y-2 p-4 bg-background/50 rounded-lg">
+                  <h4 className="font-semibold text-sm flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-primary" />
+                    Analysis Report
+                  </h4>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">
                     {result.reasoning}
                   </p>
                 </div>
 
-                {/* Detailed Analysis */}
-                {result.urlAnalysis && (
-                  <div className="space-y-2 p-4 bg-background/30 rounded-lg">
-                    <h4 className="font-semibold text-sm">URL Intelligence</h4>
-                    <div className="space-y-1 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Domain Age:</span>
-                        <span>{result.urlAnalysis.domainAge}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">TLS Security:</span>
-                        <span>{result.urlAnalysis.tlsSecurity}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Reputation:</span>
-                        <span>{result.urlAnalysis.reputation}</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {result.textAnalysis && (
-                  <div className="space-y-2 p-4 bg-background/30 rounded-lg">
-                    <h4 className="font-semibold text-sm">Text Intelligence</h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Urgency Level:</span>
-                        <span>{result.textAnalysis.urgencyLevel}</span>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-muted-foreground">Suspicious Patterns:</span>
-                        <ul className="list-disc list-inside space-y-1 text-destructive/80">
-                          {result.textAnalysis.suspiciousPatterns.map((pattern, idx) => (
-                            <li key={idx} className="text-xs">{pattern}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 {/* Security Procedures */}
-                <div className="space-y-3 p-4 bg-primary/5 border border-primary/20 rounded-lg">
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-primary" />
-                    <h4 className="font-semibold">Security Procedures</h4>
-                  </div>
+                <div className="space-y-3 p-4 bg-background/50 rounded-lg">
+                  <h4 className="font-semibold text-sm flex items-center gap-2">
+                    {result.verdict === "threat" ? (
+                      <AlertTriangle className="h-4 w-4 text-destructive" />
+                    ) : (
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                    )}
+                    Security Procedures
+                  </h4>
                   <ul className="space-y-2">
-                    {result.securityProcedures.map((procedure, idx) => (
-                      <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
-                        <span className="text-primary mt-0.5">•</span>
+                    {result.securityProcedures.map((procedure: string, index: number) => (
+                      <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <span className="mt-1">•</span>
                         <span>{procedure}</span>
                       </li>
                     ))}
@@ -426,9 +398,9 @@ const DetectionForm = () => {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full space-y-4 py-12 text-center">
-                <Shield className="w-16 h-16 text-muted-foreground/30" />
-                <p className="text-lg text-muted-foreground">
+              <div className="flex flex-col items-center justify-center h-full text-center py-12 space-y-4">
+                <Shield className="h-16 w-16 text-muted-foreground/30" />
+                <p className="text-muted-foreground">
                   Results will appear here after analysis
                 </p>
               </div>

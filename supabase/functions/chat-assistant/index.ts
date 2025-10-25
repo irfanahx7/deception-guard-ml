@@ -56,7 +56,7 @@ serve(async (req) => {
         messages: [
           { 
             role: "system", 
-            content: "You are a helpful AI security assistant for a phishing detection platform. Help users understand phishing threats, interpret detection results, and answer cybersecurity questions. Be concise and friendly."
+            content: "You are Alpha, an AI security assistant for a phishing detection platform. Help users understand phishing threats, interpret detection results, and answer cybersecurity questions. Be concise, professional, and friendly. Your name is Alpha."
           },
           ...messages,
         ],
