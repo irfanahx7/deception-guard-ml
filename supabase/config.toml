@@ -2,6 +2,3 @@ project_id = "omowjxpjwoxufjmwvxfj"
 
 [functions.cleanup-guest-accounts]
 verify_jwt = false
-
-[functions.chat-assistant]
-verify_jwt = false
