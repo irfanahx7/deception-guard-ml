@@ -5,11 +5,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Mail, Link, FileText, Loader2, Brain, Zap, Target, Lock, AlertTriangle, CheckCircle } from "lucide-react";
+import { Shield, Mail, Link, FileText, Loader2, Brain, Zap, Target, Lock, AlertTriangle, CheckCircle, Volume2, VolumeX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { z } from "zod";
+
+const inputSchema = z.object({
+  text: z.string().trim().min(5, "Input must be at least 5 characters").max(10000, "Input too long (max 10,000 characters)"),
+});
 
 const DetectionForm = () => {
   const [input, setInput] = useState("");
@@ -17,6 +22,7 @@ const DetectionForm = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeTab, setActiveTab] = useState("text");
   const [result, setResult] = useState<any>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -47,11 +53,35 @@ const DetectionForm = () => {
     },
   ];
 
-  const handleAnalyze = async () => {
-    if (!input.trim()) {
+  const speakResult = (text: string) => {
+    if ('speechSynthesis' in window) {
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
+      } else {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        utterance.onend = () => setIsSpeaking(false);
+        window.speechSynthesis.speak(utterance);
+        setIsSpeaking(true);
+      }
+    } else {
       toast({
-        title: "Input Required",
-        description: "Please enter content to analyze.",
+        title: "Not Supported",
+        description: "Text-to-speech is not supported in your browser.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleAnalyze = async () => {
+    // Validate input
+    const validation = inputSchema.safeParse({ text: input });
+    if (!validation.success) {
+      toast({
+        title: "Invalid Input",
+        description: validation.error.errors[0].message,
         variant: "destructive",
       });
       return;
@@ -60,14 +90,16 @@ const DetectionForm = () => {
     setIsAnalyzing(true);
     setResult(null);
 
-    await new Promise(resolve => setTimeout(resolve, 2500));
+    // Reduced to 1.5s for faster response time
+    await new Promise(resolve => setTimeout(resolve, 1500));
 
-    // Enhanced analysis with clear security procedures
+    // Enhanced analysis with clear security procedures and mitigation techniques
     let riskScore = 0;
     let confidence = 0;
     let verdict = "safe";
     let reasoning = "";
     let securityProcedures: string[] = [];
+    let mitigationTechniques: string[] = [];
 
     switch (analysisMethod) {
       case "deep-scan":
@@ -86,6 +118,18 @@ const DetectionForm = () => {
           "Continue with standard security practices",
           "Verify sender identity before sharing sensitive information"
         ];
+        mitigationTechniques = riskScore > 55 ? [
+          "🛡️ Enable email filtering and spam protection",
+          "🔒 Use two-factor authentication on all accounts",
+          "📧 Set up email domain authentication (SPF, DKIM, DMARC)",
+          "🚨 Implement security awareness training for your team",
+          "💻 Keep all software and antivirus updated",
+          "🔐 Use a password manager with unique passwords"
+        ] : [
+          "✓ Maintain regular security audits",
+          "✓ Keep security software updated",
+          "✓ Stay informed about new threats"
+        ];
         break;
       case "quick-check":
         riskScore = Math.random() * 100;
@@ -101,6 +145,16 @@ const DetectionForm = () => {
           "✓ Preliminary check shows no immediate threats",
           "Remain vigilant for unexpected requests",
           "Consider deeper analysis if unsure"
+        ];
+        mitigationTechniques = riskScore > 65 ? [
+          "📱 Install mobile security apps for SMS/MMS scanning",
+          "🌐 Use web filtering and URL reputation services",
+          "👥 Report suspicious content to platform administrators",
+          "🔍 Verify sender identity through alternative channels",
+          "⏰ Implement time-based access controls"
+        ] : [
+          "✓ Continue monitoring for suspicious activity",
+          "✓ Use browser extensions for phishing protection"
         ];
         break;
       case "behavioral":
@@ -118,6 +172,17 @@ const DetectionForm = () => {
           "✓ Sender behavior appears legitimate",
           "Verify sender identity before sensitive actions",
           "Monitor future communications"
+        ];
+        mitigationTechniques = riskScore > 60 ? [
+          "🧠 Implement behavioral analytics tools",
+          "📊 Monitor account activity patterns",
+          "🔔 Set up alerts for unusual behavior",
+          "🤖 Use machine learning for anomaly detection",
+          "👤 Create user behavior profiles and baselines",
+          "📈 Track communication frequency and timing"
+        ] : [
+          "✓ Maintain communication logs for analysis",
+          "✓ Review sender history periodically"
         ];
         break;
       case "forensic":
@@ -137,6 +202,18 @@ const DetectionForm = () => {
           "Content is safe to access",
           "All security checks passed"
         ];
+        mitigationTechniques = riskScore > 50 ? [
+          "🔬 Deploy endpoint detection and response (EDR) solutions",
+          "💾 Implement automated backup and recovery systems",
+          "🔐 Use sandboxing for suspicious files",
+          "📋 Maintain detailed incident response plans",
+          "🗄️ Archive evidence in forensic-ready format",
+          "🚦 Implement network segmentation",
+          "🔎 Use SIEM for log correlation and analysis"
+        ] : [
+          "✓ Continue routine security monitoring",
+          "✓ Maintain forensic readiness procedures"
+        ];
         break;
     }
 
@@ -146,6 +223,7 @@ const DetectionForm = () => {
       verdict,
       reasoning,
       securityProcedures,
+      mitigationTechniques,
       type: activeTab,
       method: analysisMethod,
     };
@@ -164,7 +242,7 @@ const DetectionForm = () => {
           confidence,
           input_preview: input.substring(0, 200),
           reasoning,
-          analysis_data: { method: analysisMethod, securityProcedures }
+          analysis_data: { method: analysisMethod, securityProcedures, mitigationTechniques }
         });
       } catch (error) {
         console.error("Error saving detection:", error);
@@ -396,6 +474,44 @@ const DetectionForm = () => {
                     ))}
                   </ul>
                 </div>
+
+                {/* Mitigation Techniques */}
+                <div className="space-y-3 p-4 bg-background/50 rounded-lg">
+                  <h4 className="font-semibold text-sm flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-primary" />
+                    Mitigation Techniques
+                  </h4>
+                  <ul className="space-y-2">
+                    {result.mitigationTechniques.map((technique: string, index: number) => (
+                      <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <span className="mt-1">•</span>
+                        <span>{technique}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Voice Read Aloud Button */}
+                <Button
+                  onClick={() => {
+                    const speechText = `Threat Level: ${result.riskScore.toFixed(1)} percent. Verdict: ${result.verdict}. ${result.reasoning.replace(/\n/g, '. ')}`;
+                    speakResult(speechText);
+                  }}
+                  variant="outline"
+                  className="w-full"
+                >
+                  {isSpeaking ? (
+                    <>
+                      <VolumeX className="w-4 h-4 mr-2" />
+                      Stop Reading
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-4 h-4 mr-2" />
+                      Read Results Aloud
+                    </>
+                  )}
+                </Button>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-center py-12 space-y-4">
