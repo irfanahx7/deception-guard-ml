@@ -9,6 +9,13 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { User, Mail, Calendar, Shield, ArrowLeft, Save, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
+
+const usernameSchema = z.string()
+  .trim()
+  .min(3, 'Username must be at least 3 characters')
+  .max(50, 'Username too long')
+  .regex(/^[a-zA-Z0-9_-]+$/, 'Username can only contain letters, numbers, underscores, and hyphens');
 
 const Profile = () => {
   const { user, loading } = useAuth();
@@ -96,10 +103,12 @@ const Profile = () => {
   };
 
   const handleSave = async () => {
-    if (!username.trim()) {
+    const validation = usernameSchema.safeParse(username);
+    
+    if (!validation.success) {
       toast({
-        title: "Username Required",
-        description: "Please enter a username.",
+        title: "Validation Failed",
+        description: validation.error.errors[0].message,
         variant: "destructive",
       });
       return;
@@ -110,7 +119,7 @@ const Profile = () => {
     try {
       const { error } = await supabase
         .from("profiles")
-        .update({ username: username.trim() })
+        .update({ username: validation.data })
         .eq("id", user?.id);
 
       if (error) throw error;
